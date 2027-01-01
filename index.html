@@ -835,9 +835,9 @@
 
     </div>
     <div id="setupModal" class="setup-modal">
-        <h2>Welcome to ShellyVoice</h2>
+        <h2>Welcome to Shelly Voice AI</h2>
         <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
-        <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
+        <button id="startSessionBtn" class="btn-start">Connect to Shelly</button>
     </div>
 
     <header class="brand-header" aria-label="Shelly Voice AI">
@@ -1174,16 +1174,32 @@ Always check availability first before booking a meeting to prevent double-booki
             if (reasonMessage) addMessage(reasonMessage, 'system-msg');
         }
 
-        // Manual API key modal fallback
-        UI.startBtn.addEventListener('click', () => {
+        const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
+        // Manual API key modal (used automatically on GitHub Pages or as a local fallback)
+        UI.startBtn.addEventListener('click', async () => {
             const key = UI.apiKeyInput.value.trim();
             if (!key) return alert("API Key is required.");
             UI.setupModal.classList.add('hidden');
-            connectWithApiKey(key);
+            isCallActive = true;
+            UI.callBtn.classList.add('active');
+            UI.callBtn.setAttribute('aria-label', 'End voice call');
+            UI.callBtn.setAttribute('title', 'End voice call');
+            try {
+                await startMicrophone();
+                connectWithApiKey(key);
+            } catch (err) {
+                console.error('Start error:', err);
+                stopCall(`Could not start: ${err.message}`);
+            }
         });
 
         UI.callBtn.addEventListener('click', async () => {
             if (!isCallActive) {
+                if (!isLocalHost && (!ws || ws.readyState !== WebSocket.OPEN)) {
+                    UI.setupModal.classList.remove('hidden');
+                    return;
+                }
                 isCallActive = true;
                 UI.callBtn.classList.add('active');
                 UI.callBtn.setAttribute('aria-label', 'End voice call');
