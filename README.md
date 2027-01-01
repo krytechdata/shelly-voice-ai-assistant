@@ -110,6 +110,6 @@ Try saying:
 
 ## Acknowledgment
 
-Originally - NovaVoiceAI Assistant
-I want to thank Google for hosting the Build with AI event where I explored this innovative anti gravity technology.
-Special thanks to my instructor, Akasah Tripathi, for introducing me to this technology and guiding my learning journey. 
+- Originally - NovaVoiceAI Assistant.
+- I want to thank Google for hosting the Build with AI event where I explored this innovative anti gravity technology.
+- Special thanks to my instructor, Akasah Tripathi, for introducing me to this technology and guiding my learning journey. 
