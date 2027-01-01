@@ -1,184 +1,109 @@
-# 🎙️ NovaVoice AI — Production-Grade Gemini Live API Voice Agent Platform
+# Shelly Voice AI
 
-> Ultra-low latency, real-time conversational AI voice platform powered by Gemini Live API, FastAPI, WebSockets, and modular voice infrastructure.
+<p align="center">
+  <img src="logo.png" alt="Shelly Voice AI Logo" width="220">
+</p>
 
----
+Shelly Voice AI is a simple real-time voice assistant built with the **Gemini Live API** and **Google Calendar**. You can talk to Shelly directly from your browser, see live transcripts, and ask her to check your calendar or book meetings.
 
-# 🚀 Step 0 — Clone the Repository
+## What is inside this project
 
-First, clone the repository locally:
+- **index.html** — The webpage (frontend) you open in your browser. It has the watery orb button, the Shelly Voice AI logo, live chat bubbles, and connects to Gemini Live for voice.
+- **api_server.py** — The Python backend server. It keeps your secret API key safe, creates a temporary token for the browser, and connects to Google Calendar.
+- **calendar_tool.py** — Helper code that checks free time and books meetings on Google Calendar.
+- **auth_server.py** — A one-time helper script to log in to Google and create `token.json`.
+- **requirements.txt** — The list of Python packages the project needs.
+- **logo.png / logo-icon.png** — The Shelly Voice AI logo images.
+
+## How it works
+
+1. You open the webpage at `http://localhost:8000` and click the orb.
+2. The webpage asks `api_server.py` (port `5000`) for a temporary Gemini token.
+3. The webpage opens a live voice connection directly to Gemini (using the `Aoede` female voice).
+4. If you ask about your schedule, Gemini sends a request to `api_server.py`, which checks or books your Google Calendar.
+
+## Setup
+
+### 1. Download the project
 
 ```bash
-git clone https://github.com/coder-irwin/voice_ai_agents_using-Gemini_live_api.git
+git clone https://github.com/krytechdata/shelly-voice-ai-assistant.git
+cd shelly-voice-ai-assistant
 ```
 
-Move into the project directory:
-```bash
-cd voice_ai_agents_using-Gemini_live_api
-```
+### 2. Create a Python virtual environment
 
-📦 Step 1 — Create Virtual Environment
+A virtual environment (`venv`) keeps this project's packages separate from the rest of your computer.
 
-Windows
-```bash
+**Windows:**
+```powershell
 python -m venv venv
-
 venv\Scripts\activate
 ```
 
-macOS / Linux
+**macOS / Linux:**
 ```bash
 python3 -m venv venv
-
 source venv/bin/activate
 ```
 
----
+### 3. Install the required packages
 
-NovaVoice is an ultra-low latency, bidirectional streaming voice assistant that integrates the **Gemini Live API** (`BidiGenerateContent` WebSocket protocol) with **Google Calendar** for automated schedule checking and meeting booking.
-
-This repository contains the production-ready full-stack core, split into:
-1. **Interactive Glassmorphic UI (Frontend):** Manages user media devices, WebRTC audio streams, continuous WebSocket piping, active barge-in (interruption), and a visual visualizer orb.
-2. **Secure Python Gateway (Backend):** Protects long-term OAuth keys (`token.json`) and handles standard API calendar queries.
-
----
-
-## 🗺️ Architectural Flow
-
-Here is how NovaVoice orchestrates real-time communication between your web browser, Google's Gemini Bidirectional WebSocket service, a local API bridge, and the Google Calendar API:
-
-```
-🗣️ User (Voice/Mic) 
-       │
-       ▼ (16kHz PCM Mono)
-🖥️ Web Browser UI (index.html on Port 8000) ───[WebSocket WSS]───► 🤖 Gemini Live API
-       │                                                                │
-       ▼ (Intercepts function call JSON)                                ▼ (Emits toolCall event)
-🐍 Python API Server (api_server.py on Port 5000) ◄───────────────────────┘
-       │
-       ▼ (Google API Call with token.json)
-📅 Google Calendar
+```bash
+pip install -r requirements.txt google-genai
 ```
 
----
+### 4. Create a `.env` file
 
-## 🚀 Installation & Prerequisites
-
-To run this application independently and hassle-free on any device (**Windows, macOS, or Linux**), follow the step-by-step setup below.
-
-### Step 1: Install Dependencies
-Open your terminal inside the project directory and run the command matching your operating system to install the required Python packages:
-
-* **Windows:**
-  ```powershell
-  pip install -r requirements.txt
-  ```
-* **macOS / Linux:**
-  ```bash
-  pip3 install -r requirements.txt
-  ```
-
-> [!NOTE]
-> The dependencies include `flask`, `flask-cors`, `google-api-python-client`, `google-auth-oauthlib`, and other standard helpers required to securely bridge the browser to the calendar APIs.
-
----
-
-## 🔑 Google Cloud API Credentials Configuration
-
----
-
-### Step 2: Configure your `.env` File
-Create a file named `.env` in the root directory of your project and populate it with the following configuration variables:
+Create a file named `.env` in the main project folder and add your keys. Never upload this file to GitHub.
 
 ```ini
+GEMINI_API_KEY=your_gemini_api_key
 GOOGLE_CLIENT_ID=your_google_oauth_client_id
 GOOGLE_CLIENT_SECRET=your_google_oauth_client_secret
 GOOGLE_REDIRECT_URI=http://localhost:8000/auth/callback
 HOST_CALENDAR_ID=your_email@gmail.com
 HOST_EMAIL=your_email@gmail.com
 FRONTEND_URL=http://localhost:8000
-SECRET_KEY=your_random_secret_key_for_sessions
+SECRET_KEY=any_random_secret_text
 ```
 
----
+### 5. Connect Google Calendar (only needed for calendar features)
 
-### Step 3: Enable Google Calendar API
-1. Go to the **Google Calendar API** page in the Google Cloud Console:
-   👉 **[Google Calendar API Console](https://console.cloud.google.com/marketplace/product/google/calendar-json.googleapis.com)**
-2. Select your Google Cloud Project.
-3. Click the blue **Enable** button.
-4. After enabling, click **Manage**, and select the **Credentials** tab from the left sidebar.
+1. Open Google Cloud Console and enable the **Google Calendar API**.
+2. Go to **Credentials**, click **Create Credentials**, and choose **OAuth client ID** (Web application).
+3. Add these URLs:
+   - Authorized JavaScript origins: `http://localhost:8000`
+   - Authorized redirect URIs: `http://localhost:8000/auth/callback`
+4. Copy the **Client ID** and **Client Secret** into your `.env` file.
+5. Under **OAuth consent screen**, add your Gmail address as a test user.
+6. Run the login helper:
+   ```bash
+   python auth_server.py
+   ```
+7. Open `http://localhost:8000`, click the authorize link, and sign in. This creates `token.json` in your project folder. Close the server with `Ctrl+C` when done.
 
----
+## Run Shelly Voice AI
 
-### Step 4: Create OAuth 2.0 Credentials
-1. Click **`+ Create credentials`** at the top of the Credentials page, then select **`OAuth client ID`**.
-2. For **Application type**, select **`Web application`**.
-3. Name your application **`Calendar Integration`**.
-4. Scroll down to configure the redirect paths:
-   * **Authorized JavaScript origins:**
-     ```text
-     http://localhost:8000
-     ```
-   * **Authorized redirect URIs:**
-     ```text
-     http://localhost:8000/auth/callback
-     ```
-5. Click **Create** and copy your **Client ID** and **Client Secret** into your `.env` file.
-6. **Enable User Access:** In the Cloud Console left sidebar, click **OAuth consent screen**. Scroll to the **Test users** section, click **Add Users**, and enter your login email address (the calendar account you want to give access to).
+Open two terminal windows inside the project folder (with `venv` activated, or use `.\venv\Scripts\python.exe` on Windows).
 
----
+**Terminal 1 — Start the backend server:**
+```bash
+python api_server.py
+```
 
-### Step 5: Generate OAuth Credentials (`token.json`)
-The backend needs local calendar write authorization. We spin up a temporary authentication listener to retrieve the secure token.
+**Terminal 2 — Start the webpage:**
+```bash
+python -m http.server 8000
+```
 
-Start the authentication server:
+Now open **http://localhost:8000** in Google Chrome, click the orb, allow microphone access, and start talking.
 
-* **Windows:**
-  ```powershell
-  python auth_server.py
-  ```
-* **macOS / Linux:**
-  ```bash
-  python3 auth_server.py
-  ```
+Try saying:
+> "Hi Shelly, check if I am free tomorrow afternoon, and if I am, please book a meeting."
 
-1. Open **`http://localhost:8000`** in your browser.
-2. Click **Authorize Google Calendar** and sign in using your designated Google account.
-3. Once the dashboard shows success, close the page and press `Ctrl+C` in your terminal to shut down the server. 
-4. A secure **`token.json`** file will now be populated in your project root!
+## Important notes
 
----
-
-## 🎙️ Running the Live Assistant
-
-To initiate the fully autonomous real-time voice experience, start both the secure Python calendar controller and serve the UI:
-
-### 1. Launch the Secure Calendar API Bridge (Terminal Window 1)
-* **Windows:**
-  ```powershell
-  python api_server.py
-  ```
-* **macOS / Linux:**
-  ```bash
-  python3 api_server.py
-  ```
-*(Starts the bridge listening securely on port `5000`)*
-
-### 2. Serve the UI Dashboard (Terminal Window 2)
-* **Windows:**
-  ```powershell
-  python -m http.server 8000
-  ```
-* **macOS / Linux:**
-  ```bash
-  python3 -m http.server 8000
-  ```
-*(Serves your interactive interface on port `8000`)*
-
-### 3. Connect & Converse!
-1. Navigate to: **`http://localhost:8000`** in Google Chrome. *(Always access using `localhost` so the browser allows microphone media stream access over HTTP).*
-2. Paste your **Gemini API Key** into the prompt and click connect.
-3. Click the **🎙️** button and speak naturally:
-   > *"Hi Charon, check if my calendar is free tomorrow, and if I have time in the afternoon, please book a NovaVoice demo!"*
-4. View the scrolling console logs and interactive tool cards in real-time as Gemini checks slots, determines availability, and pushes the booking to your Google Calendar!
+- Always open the app using `http://localhost:8000` (not by double-clicking `index.html`) so your browser allows microphone access.
+- Keep `.env`, `credentials.json`, and `token.json` private. They are already listed in `.gitignore`.
+- If `api_server.py` is not running, the webpage can still let you enter a Gemini API key manually to test voice chat.
