@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shelly Voice AI - Assistant</title>
+    <link rel="icon" type="image/png" href="logo-icon.png">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --success: #10b981;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #79BBA8;
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            z-index: -1;
+            pointer-events: none;
+            border-radius: 50%;
+            filter: blur(2px);
+        }
+
+        body::before {
+            width: 320px;
+            height: 180px;
+            background: rgba(255, 255, 255, 0.13);
+            top: 8%;
+            left: -100px;
+            transform: rotate(-25deg);
+        }
+
+        body::after {
+            width: 380px;
+            height: 200px;
+            background: rgba(49, 112, 94, 0.12);
+            bottom: 5%;
+            right: -120px;
+            transform: rotate(20deg);
+        }
+
+        /* Animated pond water ripples */
+        .orb-container::before,
+        .orb-container::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 50%;
+            pointer-events: none;
+            transform: translate(-50%, -50%) scale(0.7);
+            opacity: 0;
+            animation: pondRipple 3s ease-out infinite;
+        }
+
+        .orb-container::before {
+            width: 130px;
+            height: 130px;
+        }
+
+        .orb-container::after {
+            width: 130px;
+            height: 130px;
+            animation-delay: 1.5s;
+        }
+
+        @keyframes pondRipple {
+            0% {
+                transform: translate(-50%, -50%) scale(0.7);
+                opacity: 0.4;
+            }
+
+            100% {
+                transform: translate(-50%, -50%) scale(1.8);
+                opacity: 0;
+            }
+        }
+
+        .status-badge {
+            position: absolute;
+            top: 2rem;
+            background: var(--surface);
+            padding: 0.5rem 1rem;
+            border-radius: 999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid #334155;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--text-muted);
+        }
+
+        .dot.live {
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+        }
+
+        .dot.speaking {
+            background: var(--accent);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .orb-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        /* Top-left brand badge */
+        .brand-header {
+            position: fixed;
+            top: 1.5rem;
+            left: 1.75rem;
+            z-index: 50;
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            padding: 0.45rem 1rem 0.45rem 0.5rem;
+            background: rgba(250, 248, 240, 0.78);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.72);
+            border-radius: 999px;
+            box-shadow: 0 6px 20px rgba(38, 91, 72, 0.14);
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #F4F9F7;
+            border: 1.5px solid rgba(79, 150, 126, 0.28);
+            box-shadow: 0 3px 10px rgba(38, 91, 72, 0.16);
+            flex-shrink: 0;
+        }
+
+        .brand-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+        }
+
+        .brand-name {
+            font-size: 1rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            color: #2B5447;
+        }
+
+        .brand-subtitle {
+            font-size: 0.68rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #4F967E;
+        }
+
+        .call-button {
+            position: relative;
+            width: 112px;
+            height: 112px;
+            padding: 0;
+            border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+            border: 1.5px solid rgba(255, 255, 255, 0.82);
+            overflow: hidden;
+
+            background:
+                radial-gradient(circle at 30% 24%, rgba(255, 255, 255, 0.94) 0%, rgba(214, 244, 236, 0.68) 26%, rgba(112, 194, 178, 0.62) 60%, rgba(56, 128, 110, 0.78) 100%);
+
+            cursor: pointer;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+
+            box-shadow:
+                0 14px 36px rgba(38, 91, 72, 0.28),
+                0 0 28px rgba(220, 248, 240, 0.48),
+                inset 0 8px 20px rgba(255, 255, 255, 0.82),
+                inset 0 -14px 26px rgba(42, 108, 90, 0.36);
+
+            transition: transform 0.12s ease-out, box-shadow 0.35s ease, background 0.35s ease;
+            animation: orbFloat 4s ease-in-out infinite, orbWater 7s ease-in-out infinite;
+        }
+
+        /* Crisp watery droplet highlight */
+        .orb-gloss {
+            position: absolute;
+            top: 12px;
+            left: 20px;
+            width: 38px;
+            height: 20px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0) 100%);
+            transform: rotate(-24deg);
+            filter: blur(1px);
+            pointer-events: none;
+        }
+
+        @keyframes orbWater {
+            0%, 100% {
+                border-radius: 52% 48% 50% 50% / 48% 52% 48% 52%;
+            }
+            33% {
+                border-radius: 47% 53% 54% 46% / 53% 47% 53% 47%;
+            }
+            66% {
+                border-radius: 54% 46% 47% 53% / 49% 54% 46% 51%;
+            }
+        }
+
+        /* Swirling inner liquid highlight */
+        .orb-shimmer {
+            position: absolute;
+            inset: -25%;
+            border-radius: 42% 58% 62% 38% / 48% 42% 58% 52%;
+            background: conic-gradient(
+                from 0deg,
+                rgba(255, 253, 245, 0.55),
+                rgba(140, 203, 176, 0.25),
+                rgba(217, 185, 130, 0.3),
+                rgba(168, 213, 192, 0.35),
+                rgba(255, 253, 245, 0.55)
+            );
+            filter: blur(10px);
+            opacity: 0.7;
+            pointer-events: none;
+            animation: orbSwirl 9s linear infinite;
+        }
+
+        /* Luminous inner pearl core */
+        .orb-core {
+            position: relative;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 38% 34%, #FFFFFF 0%, #FFF9EF 38%, rgba(168, 213, 192, 0.45) 75%, transparent 100%);
+            box-shadow: 0 0 22px rgba(255, 253, 245, 0.85);
+            pointer-events: none;
+            animation: orbBreath 3.6s ease-in-out infinite;
+            transition: transform 0.25s ease, box-shadow 0.35s ease, opacity 0.35s ease;
+        }
+
+        @keyframes orbSwirl {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes orbBreath {
+            0%, 100% {
+                transform: scale(0.92);
+                opacity: 0.82;
+            }
+            50% {
+                transform: scale(1.12);
+                opacity: 1;
+            }
+        }
+
+        @keyframes orbFloat {
+
+            0%,
+            100% {
+                translate: 0 0;
+            }
+
+            50% {
+                translate: 0 -7px;
+            }
+        }
+
+        /* The visualizer will dynamically inject scale values here */
+        .call-button.active {
+            background:
+                radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.92) 0%, rgba(154, 224, 196, 0.88) 28%, rgba(79, 150, 126, 0.9) 65%, rgba(44, 102, 84, 0.96) 100%);
+
+            box-shadow:
+                0 0 28px rgba(140, 203, 176, 0.82),
+                0 0 56px rgba(79, 150, 126, 0.45),
+                inset 0 6px 18px rgba(255, 255, 255, 0.65),
+                inset 0 -10px 24px rgba(32, 79, 64, 0.45);
+
+            transform: scale(var(--mic-scale, 1));
+        }
+
+        .call-button.active .orb-shimmer {
+            animation-duration: 3.8s;
+            opacity: 0.92;
+        }
+
+        .call-button.active .orb-core {
+            animation-duration: 1.8s;
+            box-shadow: 0 0 30px rgba(255, 255, 255, 0.95);
+        }
+
+        .speaking-mode .call-button {
+            box-shadow:
+                0 0 34px rgba(255, 248, 217, 0.78),
+                0 0 68px rgba(140, 203, 176, 0.62),
+                inset 0 6px 20px rgba(255, 255, 255, 0.8);
+        }
+
+        .speaking-mode .orb-core {
+            background: radial-gradient(circle at 38% 34%, #FFFFFF 0%, #FFF8D9 42%, rgba(217, 185, 130, 0.55) 78%, transparent 100%);
+            transform: scale(1.22);
+        }
+
+        .ring {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 0 0 18px rgba(255, 255, 255, 0.2);
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(var(--ai-scale, 1));
+            transition: transform 0.05s ease-out, opacity 0.1s;
+        }
+
+        .speaking-mode .ring {
+            opacity: 0.8;
+        }
+
+        .transcript-container {
+            width: 90%;
+            max-width: 500px;
+            height: 300px;
+            background: #FAF8F0;
+            border-radius: 16px;
+            padding: 1rem;
+            overflow-y: auto;
+            border: 1px solid #E9DFC9;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .message {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            max-width: 80%;
+            width: fit-content;
+            word-wrap: break-word;
+        }
+
+        .ai-msg-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 0.5rem;
+            align-self: flex-start;
+            max-width: 85%;
+        }
+
+        .ai-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            flex-shrink: 0;
+            background: #F4FAF8;
+            border: 1.5px solid rgba(79, 150, 126, 0.28);
+            box-shadow: 0 2px 6px rgba(38, 91, 72, 0.14);
+        }
+
+        .ai-msg {
+            background: #E9DFC9;
+            border: 1px solid #DED2B9;
+            align-self: flex-start;
+            color: #42675C;
+            border-bottom-left-radius: 4px;
+            max-width: 100%;
+        }
+
+        .user-msg {
+            background: #FFFFFF;
+            border: 1px solid #E9DFC9;
+            align-self: flex-end;
+            color: #42675C;
+            border-bottom-right-radius: 4px;
+        }
+
+        .system-msg {
+            align-self: center;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        .tool-card {
+            align-self: center;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px dashed var(--success);
+            color: #34d399;
+            font-family: monospace;
+            font-size: 0.85rem;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            width: 90%;
+            box-sizing: border-box;
+            white-space: pre-wrap;
+        }
+
+        .setup-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+        }
+
+        .setup-modal.hidden {
+            display: none;
+        }
+
+        .api-input {
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: white;
+            width: 300px;
+            margin-bottom: 1rem;
+        }
+
+        .btn-start {
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            background: var(--success);
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        /* Pinterest-style Lotus */
+        .lotus {
+            position: fixed;
+            width: 125px;
+            height: auto;
+            pointer-events: none;
+            z-index: 10;
+            opacity: 0.95;
+        }
+
+        .lotus svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+
+        .lotus-one {
+            bottom: 45px;
+            left: 40px;
+            transform: rotate(-8deg);
+        }
+
+        .lotus-two {
+            top: 45px;
+            right: 40px;
+            transform: rotate(8deg);
+        }
+
+        /* Lily Pads */
+        .lily {
+            position: fixed;
+            width: 110px;
+            height: 65px;
+            background: #4F967E;
+            border-radius: 50%;
+            opacity: 0.85;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* First Lily Pad */
+        .lily-one {
+            bottom: 35px;
+            right: 12%;
+            transform: rotate(-20deg);
+            clip-path: polygon(50% 50%, 100% 0%, 100% 100%, 0% 100%, 0% 0%);
+        }
+
+        /* Second Lily Pad */
+        .lily-two {
+            top: 18%;
+            left: 8%;
+            width: 85px;
+            height: 50px;
+            background: #397D69;
+            transform: rotate(25deg);
+            clip-path: polygon(50% 50%, 100% 0%, 100% 100%, 0% 100%, 0% 0%);
+        }
+
+        /* ==============================
+   FLOATING FLOWERS
+============================== */
+
+        .floating-flower {
+            position: fixed;
+            color: #FFF9EF;
+            font-size: 22px;
+            z-index: 2;
+            pointer-events: none;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+            animation: flowerFloat 5s ease-in-out infinite;
+        }
+
+        .flower-one {
+            top: 35%;
+            right: 22%;
+            font-size: 16px;
+            animation-delay: 2s;
+        }
+
+        .flower-two {
+            bottom: 55%;
+            left: 12%;
+            font-size: 16px;
+            animation-delay: 2s;
+        }
+
+        @keyframes flowerFloat {
+
+            0%,
+            100% {
+                transform: translateY(0) rotate(0deg);
+            }
+
+            50% {
+                transform: translateY(-9px) rotate(12deg);
+            }
+        }
+
+
+        /* ==============================
+   FLOATING LEAVES
+============================== */
+
+        .floating-leaf {
+            position: fixed;
+            width: 32px;
+            height: 17px;
+            background: #54a17f;
+            border-radius: 100% 0 100% 0;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0.85;
+            animation: leafFloat 7s ease-in-out infinite;
+        }
+
+        .leaf-one {
+            top: 20%;
+            right: 30%;
+            transform: rotate(25deg);
+        }
+
+        .leaf-two {
+            position: fixed !important;
+            bottom: 35% !important;
+            right: 75% !important;
+            width: 40px !important;
+            height: 25px !important;
+            background: #54a17f;
+            border-radius: 100% 0 100% 0 !important;
+            opacity: 1 !important;
+            z-index: 9999 !important;
+            display: block !important;
+            visibility: visible !important;
+        }
+
+        @keyframes leafFloat {
+
+            0%,
+            100% {
+                translate: 0 0;
+            }
+
+            50% {
+                translate: 8px -7px;
+            }
+        }
+
+
+        /* ==============================
+   SOFT GLOWING DOTS
+============================== */
+
+        .glow-dot {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: #FFF8D9;
+            border-radius: 50%;
+            z-index: 2;
+            pointer-events: none;
+            box-shadow: 0 0 12px 3px rgba(255, 255, 220, 0.4);
+            animation: dotGlow 3s ease-in-out infinite;
+        }
+
+        .glow-one {
+            top: 25%;
+            left: 25%;
+        }
+
+        .glow-two {
+            top: 65%;
+            right: 25%;
+            animation-delay: 1s;
+        }
+
+        .glow-three {
+            top: 45%;
+            right: 8%;
+            animation-delay: 2s;
+        }
+
+        .glow-four {
+            bottom: 15%;
+            left: 20%;
+            animation-delay: 1.5s;
+        }
+
+        @keyframes dotGlow {
+
+            0%,
+            100% {
+                opacity: 0.3;
+                transform: scale(0.7);
+            }
+
+            50% {
+                opacity: 1;
+                transform: scale(1.4);
+            }
+        }
+
+        /* ==============================
+   POND GRASSES
+============================== */
+
+        .pond-grass {
+            position: fixed;
+            color: #397D69;
+            font-size: 55px;
+            opacity: 0.7;
+            z-index: 1;
+            pointer-events: none;
+            animation: grassSway 4s ease-in-out infinite;
+        }
+
+        .grass-one {
+            bottom: 30%;
+            right: 5%;
+            transform: rotate(-35deg);
+        }
+
+        .grass-two {
+            top: 5%;
+            left: 3%;
+            font-size: 42px;
+            transform: rotate(35deg);
+            animation-delay: 1s;
+        }
+
+        @keyframes grassSway {
+
+            0%,
+            100% {
+                rotate: -5deg;
+            }
+
+            50% {
+                rotate: 5deg;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="pond-decorations">
+        <!-- Lily Pads -->
+        <div class="lily lily-one"></div>
+        <div class="lily lily-two"></div>
+        <!-- Floating Flowers -->
+        <div class="floating-flower flower-one">✿</div>
+        <div class="floating-flower flower-two">✿</div>
+
+        <!-- Floating Leaves -->
+        <div class="floating-leaf leaf-one"></div>
+        <div class="floating-leaf leaf-two"></div>
+
+        <!-- Glowing Dots -->
+        <div class="glow-dot glow-one"></div>
+        <div class="glow-dot glow-two"></div>
+        <div class="glow-dot glow-three"></div>
+        <div class="glow-dot glow-four"></div>
+
+        <!-- Pond Grasses -->
+        <div class="pond-grass grass-one">〰</div>
+        <div class="pond-grass grass-two">〰</div>
+        <div class="lotus lotus-one">
+            <svg viewBox="0 0 180 130" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+
+                <!-- Outer back petals -->
+                <path d="M90 98 Q20 65 42 35 Q75 45 90 98" fill="#E8D9C6" />
+                <path d="M90 98 Q160 65 138 35 Q105 45 90 98" fill="#EDE1D1" />
+
+                <!-- Back petals -->
+                <path d="M90 95 Q45 48 60 20 Q91 36 90 95" fill="#E9DCCB" />
+                <path d="M90 95 Q135 48 120 20 Q89 36 90 95" fill="#F1E7D8" />
+
+                <!-- Wide side petals -->
+                <path d="M90 96 Q12 85 25 53 Q66 49 90 96" fill="#F3E9DC" />
+                <path d="M90 96 Q168 85 155 53 Q114 49 90 96" fill="#F8EFE3" />
+
+                <!-- Main centre petals -->
+                <path d="M90 96 Q48 42 78 8 Q100 42 90 96" fill="#FFFDF5" stroke="#E8DCCB" />
+                <path d="M90 96 Q132 42 102 8 Q80 42 90 96" fill="#FFF9EF" stroke="#E8DCCB" />
+
+                <!-- Front overlapping petals -->
+                <path d="M90 100 Q30 91 38 69 Q70 65 90 100" fill="#EDE0D0" />
+                <path d="M90 100 Q150 91 142 69 Q110 65 90 100" fill="#F4EADB" />
+
+                <!-- Small inner petals -->
+                <path d="M90 92 Q66 65 80 43 Q94 59 90 92" fill="#FFFFFF" />
+                <path d="M90 92 Q114 65 100 43 Q86 59 90 92" fill="#FFF9EF" />
+
+                <!-- Golden centre -->
+                <ellipse cx="90" cy="91" rx="10" ry="5" fill="#D9B982" />
+
+                <!-- Petal details -->
+                <g stroke="#E5D5C0" fill="none" stroke-width="1">
+                    <path d="M90 88 Q75 60 78 27" />
+                    <path d="M90 88 Q105 60 102 27" />
+                    <path d="M90 94 Q60 78 45 70" />
+                    <path d="M90 94 Q120 78 135 70" />
+                </g>
+            </svg>
+        </div>
+
+        <div class="lotus lotus-two">
+            <svg viewBox="0 0 180 130" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+
+                <!-- Outer back petals -->
+                <path d="M90 98 Q20 65 42 35 Q75 45 90 98" fill="#E8D9C6" />
+                <path d="M90 98 Q160 65 138 35 Q105 45 90 98" fill="#EDE1D1" />
+
+                <!-- Back petals -->
+                <path d="M90 95 Q45 48 60 20 Q91 36 90 95" fill="#E9DCCB" />
+                <path d="M90 95 Q135 48 120 20 Q89 36 90 95" fill="#F1E7D8" />
+
+                <!-- Wide side petals -->
+                <path d="M90 96 Q12 85 25 53 Q66 49 90 96" fill="#F3E9DC" />
+                <path d="M90 96 Q168 85 155 53 Q114 49 90 96" fill="#F8EFE3" />
+
+                <!-- Main centre petals -->
+                <path d="M90 96 Q48 42 78 8 Q100 42 90 96" fill="#FFFDF5" stroke="#E8DCCB" />
+                <path d="M90 96 Q132 42 102 8 Q80 42 90 96" fill="#FFF9EF" stroke="#E8DCCB" />
+
+                <!-- Front overlapping petals -->
+                <path d="M90 100 Q30 91 38 69 Q70 65 90 100" fill="#EDE0D0" />
+                <path d="M90 100 Q150 91 142 69 Q110 65 90 100" fill="#F4EADB" />
+
+                <!-- Small inner petals -->
+                <path d="M90 92 Q66 65 80 43 Q94 59 90 92" fill="#FFFFFF" />
+                <path d="M90 92 Q114 65 100 43 Q86 59 90 92" fill="#FFF9EF" />
+
+                <!-- Golden centre -->
+                <ellipse cx="90" cy="91" rx="10" ry="5" fill="#D9B982" />
+
+                <!-- Petal details -->
+                <g stroke="#E5D5C0" fill="none" stroke-width="1">
+                    <path d="M90 88 Q75 60 78 27" />
+                    <path d="M90 88 Q105 60 102 27" />
+                    <path d="M90 94 Q60 78 45 70" />
+                    <path d="M90 94 Q120 78 135 70" />
+                </g>
+            </svg>
+        </div>
+
+    </div>
+    <div id="setupModal" class="setup-modal">
+        <h2>Welcome to ShellyVoice</h2>
+        <input type="password" id="apiKey" class="api-input" placeholder="Enter Gemini API Key (AIza...)">
+        <button id="startSessionBtn" class="btn-start">Connect to Agent</button>
+    </div>
+
+    <header class="brand-header" aria-label="Shelly Voice AI">
+        <div class="brand-logo">
+            <img src="logo-icon.png" alt="Shelly Voice AI logo">
+        </div>
+        <div class="brand-text">
+            <span class="brand-name">Shelly</span>
+            <span class="brand-subtitle">Voice AI</span>
+        </div>
+    </header>
+
+    <div class="status-badge" id="statusBadge">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Disconnected</span>
+    </div>
+
+    <div class="orb-container" id="orbContainer">
+        <div class="ring"></div>
+        <button class="call-button" id="callBtn" aria-label="Start voice call" title="Start voice call">
+            <span class="orb-shimmer"></span>
+            <span class="orb-core"></span>
+            <span class="orb-gloss"></span>
+        </button>
+    </div>
+
+    <div class="transcript-container" id="transcript">
+        <div class="message system-msg">Waiting to connect...</div>
+    </div>
+
+    <script>
+        const UI = {
+            setupModal: document.getElementById('setupModal'),
+            startBtn: document.getElementById('startSessionBtn'),
+            apiKeyInput: document.getElementById('apiKey'),
+            callBtn: document.getElementById('callBtn'),
+            statusText: document.getElementById('statusText'),
+            statusDot: document.getElementById('statusDot'),
+            transcript: document.getElementById('transcript'),
+            orbContainer: document.getElementById('orbContainer')
+        };
+
+        // Hide API setup window by default (connects securely via api_server.py token endpoint)
+        UI.setupModal.classList.add('hidden');
+
+        const API_BASE = 'http://127.0.0.1:5000';
+        let isCallActive = false;
+        let isSetupComplete = false;
+        let ws = null;
+        let audioContext = null;
+        let mediaStream = null;
+        let scriptProcessor = null;
+        let nextPlayTime = 0;
+
+        let activeBubble = null;
+        let activeRole = null;
+        let activeSources = [];
+
+        // Visualizer Nodes
+        let micAnalyser = null;
+        let aiAnalyser = null;
+        let visualizerId = null;
+
+        function sendSetupMessage(socket) {
+            // Context injection: give Gemini the exact date and timezone
+            const currentDate = new Date().toString();
+            const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            const systemPrompt = `You are Shelly, a friendly, professional, helpful voice assistant who can also help manage the user's calendar.
+CRITICAL CONTEXT: The current date and time is ${currentDate}. The user is in the ${timeZone} timezone.
+Always check availability first before booking a meeting to prevent double-booking. When booking or checking, format dates strictly to ISO 8601 offset to the user's timezone.`;
+
+            socket.send(JSON.stringify({
+                setup: {
+                    model: "models/gemini-3.1-flash-live-preview",
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } } }
+                    },
+                    inputAudioTranscription: {},
+                    outputAudioTranscription: {},
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    tools: [{
+                        functionDeclarations: [
+                            {
+                                name: "check_availability",
+                                description: "Checks the user's calendar for busy slots on a given day.",
+                                parameters: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        date: { type: "STRING", description: "ISO 8601 date to check (e.g., 2026-05-26T00:00:00+05:30)" }
+                                    },
+                                    required: ["date"]
+                                }
+                            },
+                            {
+                                name: "book_meeting",
+                                description: "Schedules a meeting on the calendar.",
+                                parameters: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        title: { type: "STRING", description: "Meeting title" },
+                                        date_time: { type: "STRING", description: "ISO 8601 date and time (e.g., 2026-05-26T09:00:00+05:30)" },
+                                        guest_email: { type: "STRING", description: "Guest email address" }
+                                    },
+                                    required: ["title", "date_time", "guest_email"]
+                                }
+                            }
+                        ]
+                    }]
+                }
+            }));
+        }
+
+        function attachSocketHandlers(socket) {
+            socket.onopen = () => {
+                updateStatus('Configuring...', 'speaking');
+                addMessage('Connected! Configuring Shelly...', 'system-msg');
+                sendSetupMessage(socket);
+            };
+
+            socket.onmessage = async (event) => {
+                const raw = event.data instanceof Blob ? await event.data.text() : event.data;
+                const msg = JSON.parse(raw);
+
+                if (msg.setupComplete) {
+                    isSetupComplete = true;
+                    if (isCallActive) {
+                        updateStatus('Listening...', 'live');
+                        addMessage('Shelly is live! Go ahead and speak.', 'system-msg');
+                    } else {
+                        updateStatus('Ready', 'muted');
+                        addMessage('Shelly is ready! Tap the mic to talk.', 'system-msg');
+                    }
+                    return;
+                }
+
+                if (msg.toolCall) {
+                    const functionCalls = msg.toolCall.functionCalls || [];
+                    const responses = [];
+
+                    for (const call of functionCalls) {
+                        const args = call.args || {};
+                        console.log("Tool Triggered:", call.name, args);
+
+                        let endpoint = "";
+                        let visualOutput = "";
+
+                        if (call.name === "book_meeting") {
+                            endpoint = `${API_BASE}/api/book_meeting`;
+                            visualOutput = `⚙️ Action: book_meeting()\n↳ Title: ${args.title || 'Meeting'}\n↳ Time: ${args.date_time || ''}`;
+                        } else if (call.name === "check_availability") {
+                            endpoint = `${API_BASE}/api/check_availability`;
+                            visualOutput = `🔍 Action: check_availability()\n↳ Date: ${args.date || ''}`;
+                        }
+
+                        if (!endpoint) {
+                            responses.push({ id: call.id, name: call.name, response: { output: `Unknown tool: ${call.name}` } });
+                            continue;
+                        }
+
+                        addToolCard(visualOutput);
+
+                        try {
+                            const res = await fetch(endpoint, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify(args)
+                            });
+                            const data = await res.json();
+                            responses.push({ id: call.id, name: call.name, response: { output: data.result } });
+                        } catch (error) {
+                            console.error("Backend Error:", error);
+                            responses.push({ id: call.id, name: call.name, response: { output: "Error connecting to local Python API." } });
+                        }
+                    }
+
+                    if (socket.readyState === WebSocket.OPEN) {
+                        socket.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+                    }
+                }
+
+                if (msg.serverContent) {
+                    const content = msg.serverContent;
+
+                    if (content.interrupted) {
+                        setSpeakingState(false);
+                        nextPlayTime = audioContext ? audioContext.currentTime : 0;
+                        activeBubble = null;
+                        activeSources.forEach(source => { try { source.stop(); } catch (e) { } });
+                        activeSources = [];
+                    }
+
+                    if (content.inputTranscription && content.inputTranscription.text) {
+                        addMessage(content.inputTranscription.text, 'user-msg', true);
+                    }
+
+                    if (content.outputTranscription && content.outputTranscription.text) {
+                        setSpeakingState(true);
+                        addMessage(content.outputTranscription.text, 'ai-msg', true);
+                    }
+
+                    if (content.modelTurn && content.modelTurn.parts) {
+                        for (const part of content.modelTurn.parts) {
+                            if (part.inlineData && part.inlineData.data) {
+                                playAudioBase64(part.inlineData.data);
+                            }
+                        }
+                    }
+
+                    if (content.turnComplete) {
+                        setSpeakingState(false);
+                        activeBubble = null;
+                    }
+                }
+            };
+
+            socket.onerror = (err) => {
+                console.error("Gemini WebSocket error:", err);
+                addMessage('Connection error with Gemini Live API.', 'system-msg');
+            };
+
+            socket.onclose = (event) => {
+                console.log("Gemini WebSocket closed:", event.code, event.reason);
+                const wasActive = isCallActive;
+                isSetupComplete = false;
+                if (ws === socket) ws = null;
+                if (wasActive) {
+                    stopCall(`Disconnected (${event.code}${event.reason ? ': ' + event.reason : ''}).`);
+                } else {
+                    updateStatus('Disconnected', '');
+                }
+            };
+        }
+
+        async function connectWithToken() {
+            updateStatus('Connecting...', 'speaking');
+            addMessage('Requesting secure token from api_server.py...', 'system-msg');
+
+            const res = await fetch(`${API_BASE}/api/gemini-token`, { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok || !data.token) {
+                throw new Error(data.error || 'Token endpoint returned an error.');
+            }
+
+            const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=${encodeURIComponent(data.token)}`;
+            ws = new WebSocket(wsUrl);
+            attachSocketHandlers(ws);
+        }
+
+        function connectWithApiKey(key) {
+            updateStatus('Connecting...', 'speaking');
+            addMessage('Connecting directly to Gemini Live API...', 'system-msg');
+
+            const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`;
+            ws = new WebSocket(wsUrl);
+            attachSocketHandlers(ws);
+        }
+
+        async function startMicrophone() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+            if (audioContext.state === 'suspended') {
+                await audioContext.resume();
+            }
+            nextPlayTime = audioContext.currentTime;
+
+            // Setup Visualizers
+            micAnalyser = audioContext.createAnalyser();
+            aiAnalyser = audioContext.createAnalyser();
+            micAnalyser.fftSize = 256;
+            aiAnalyser.fftSize = 256;
+            aiAnalyser.connect(audioContext.destination);
+            startVisualizer();
+
+            mediaStream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true }
+            });
+
+            const source = audioContext.createMediaStreamSource(mediaStream);
+            source.connect(micAnalyser);
+
+            scriptProcessor = audioContext.createScriptProcessor(1024, 1, 1);
+            scriptProcessor.onaudioprocess = (e) => {
+                if (ws && ws.readyState === WebSocket.OPEN && isSetupComplete) {
+                    const float32Data = e.inputBuffer.getChannelData(0);
+                    ws.send(JSON.stringify({
+                        realtimeInput: {
+                            audio: { mimeType: "audio/pcm;rate=16000", data: float32ToBase64(float32Data) }
+                        }
+                    }));
+                }
+            };
+
+            source.connect(scriptProcessor);
+            scriptProcessor.connect(audioContext.destination);
+        }
+
+        function stopCall(reasonMessage = 'Call ended.') {
+            isCallActive = false;
+            isSetupComplete = false;
+            UI.callBtn.classList.remove('active');
+            UI.callBtn.setAttribute('aria-label', 'Start voice call');
+            UI.callBtn.setAttribute('title', 'Start voice call');
+            UI.orbContainer.classList.remove('speaking-mode');
+            updateStatus('Disconnected', '');
+
+            if (visualizerId) {
+                cancelAnimationFrame(visualizerId);
+                visualizerId = null;
+            }
+            UI.callBtn.style.setProperty('--mic-scale', '1');
+            UI.orbContainer.style.setProperty('--ai-scale', '1');
+
+            activeSources.forEach(source => { try { source.stop(); } catch (e) { } });
+            activeSources = [];
+
+            if (scriptProcessor) {
+                scriptProcessor.disconnect();
+                scriptProcessor = null;
+            }
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(t => t.stop());
+                mediaStream = null;
+            }
+            if (audioContext) {
+                audioContext.close().catch(() => { });
+                audioContext = null;
+            }
+            if (ws) {
+                const socketToClose = ws;
+                ws = null;
+                try { socketToClose.close(); } catch (e) { }
+            }
+
+            if (reasonMessage) addMessage(reasonMessage, 'system-msg');
+        }
+
+        // Manual API key modal fallback
+        UI.startBtn.addEventListener('click', () => {
+            const key = UI.apiKeyInput.value.trim();
+            if (!key) return alert("API Key is required.");
+            UI.setupModal.classList.add('hidden');
+            connectWithApiKey(key);
+        });
+
+        UI.callBtn.addEventListener('click', async () => {
+            if (!isCallActive) {
+                isCallActive = true;
+                UI.callBtn.classList.add('active');
+                UI.callBtn.setAttribute('aria-label', 'End voice call');
+                UI.callBtn.setAttribute('title', 'End voice call');
+
+                try {
+                    await startMicrophone();
+                    if (!ws || ws.readyState !== WebSocket.OPEN) {
+                        await connectWithToken();
+                    } else if (isSetupComplete) {
+                        updateStatus('Listening...', 'live');
+                        addMessage('Shelly is live! Go ahead and speak.', 'system-msg');
+                    }
+                } catch (err) {
+                    console.error('Start error:', err);
+                    stopCall(`Could not start: ${err.message}`);
+                    const hint = document.createElement('div');
+                    hint.className = 'message system-msg';
+                    hint.innerHTML = 'Make sure <code>python api_server.py</code> is running on port 5000, or <a href="#" id="openKeyModal" style="color:#42675C;font-weight:600;">enter an API key manually</a>.';
+                    UI.transcript.appendChild(hint);
+                    UI.transcript.scrollTop = UI.transcript.scrollHeight;
+                    const link = hint.querySelector('#openKeyModal');
+                    if (link) {
+                        link.addEventListener('click', (e) => {
+                            e.preventDefault();
+                            UI.setupModal.classList.remove('hidden');
+                        });
+                    }
+                }
+            } else {
+                stopCall('Call ended.');
+            }
+        });
+        // 🎵 VISUALIZER ENGINE
+        function startVisualizer() {
+            const micData = new Uint8Array(micAnalyser.frequencyBinCount);
+            const aiData = new Uint8Array(aiAnalyser.frequencyBinCount);
+
+            function render() {
+                if (!isCallActive) return;
+
+                micAnalyser.getByteFrequencyData(micData);
+                aiAnalyser.getByteFrequencyData(aiData);
+
+                // Calculate average volume
+                const micVol = micData.reduce((a, b) => a + b, 0) / micData.length;
+                const aiVol = aiData.reduce((a, b) => a + b, 0) / aiData.length;
+
+                // Map volume (0-255) to scale factor (1.0 to 1.3)
+                const micScale = 1 + (micVol / 255) * 0.15;
+                const aiScale = 1 + (aiVol / 255) * 0.8;
+
+                UI.callBtn.style.setProperty('--mic-scale', micScale);
+                UI.orbContainer.style.setProperty('--ai-scale', aiScale);
+
+                visualizerId = requestAnimationFrame(render);
+            }
+            render();
+        }
+
+        function float32ToBase64(float32Array) {
+            let buffer = new ArrayBuffer(float32Array.length * 2);
+            let view = new DataView(buffer);
+            for (let i = 0; i < float32Array.length; i++) {
+                let s = Math.max(-1, Math.min(1, float32Array[i]));
+                view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+            let binary = '';
+            let bytes = new Uint8Array(buffer);
+            for (let i = 0; i < bytes.byteLength; i++) { binary += String.fromCharCode(bytes[i]); }
+            return btoa(binary);
+        }
+
+        function playAudioBase64(base64) {
+            if (!audioContext) return;
+
+            let binary = atob(base64);
+            let buffer = new ArrayBuffer(binary.length);
+            let view = new DataView(buffer);
+            for (let i = 0; i < binary.length; i++) { view.setUint8(i, binary.charCodeAt(i)); }
+
+            const int16Array = new Int16Array(buffer);
+            const audioBuffer = audioContext.createBuffer(1, int16Array.length, 24000);
+            const channelData = audioBuffer.getChannelData(0);
+
+            for (let i = 0; i < int16Array.length; i++) { channelData[i] = int16Array[i] / 32768.0; }
+
+            const source = audioContext.createBufferSource();
+            source.buffer = audioBuffer;
+
+            // Connect AI audio to our Visualizer Analyser Node (already connected to destination once in startMicrophone)
+            if (aiAnalyser) {
+                source.connect(aiAnalyser);
+            } else {
+                source.connect(audioContext.destination);
+            }
+
+            const startTime = Math.max(audioContext.currentTime, nextPlayTime);
+            source.start(startTime);
+            nextPlayTime = startTime + audioBuffer.duration;
+
+            activeSources.push(source);
+            source.onended = () => { activeSources = activeSources.filter(s => s !== source); };
+        }
+
+        function updateStatus(text, dotClass) {
+            UI.statusText.innerText = text; UI.statusDot.className = `dot ${dotClass}`;
+        }
+        function addToolCard(text) {
+            const card = document.createElement('pre'); card.className = 'tool-card'; card.innerText = text;
+            UI.transcript.appendChild(card); UI.transcript.scrollTop = UI.transcript.scrollHeight;
+            activeBubble = null; activeRole = null;
+        }
+        function setSpeakingState(isSpeaking) {
+            if (isSpeaking) {
+                UI.orbContainer.classList.add('speaking-mode'); updateStatus('Agent Speaking...', 'speaking');
+            } else {
+                UI.orbContainer.classList.remove('speaking-mode'); if (isCallActive) updateStatus('Listening...', 'live');
+            }
+        }
+        function createMessageElement(text, typeClass) {
+            const msg = document.createElement('div');
+            msg.className = `message ${typeClass}`;
+            msg.innerText = text;
+            if (typeClass === 'ai-msg') {
+                const row = document.createElement('div');
+                row.className = 'ai-msg-row';
+                const avatar = document.createElement('img');
+                avatar.className = 'ai-avatar';
+                avatar.src = 'logo-icon.png';
+                avatar.alt = 'Shelly Voice AI';
+                row.appendChild(avatar);
+                row.appendChild(msg);
+                return { container: row, bubble: msg };
+            }
+            return { container: msg, bubble: msg };
+        }
+        function addMessage(text, typeClass, isChunk = false) {
+            if (isChunk) {
+                if (activeBubble && activeRole === typeClass) {
+                    activeBubble.innerText += text; UI.transcript.scrollTop = UI.transcript.scrollHeight; return;
+                }
+                const { container, bubble } = createMessageElement(text, typeClass);
+                activeBubble = bubble;
+                UI.transcript.appendChild(container);
+                activeRole = typeClass;
+            } else {
+                const { container } = createMessageElement(text, typeClass);
+                UI.transcript.appendChild(container);
+                activeBubble = null; activeRole = null;
+            }
+            UI.transcript.scrollTop = UI.transcript.scrollHeight;
+        }
+    </script>
+</body>
+
+</html>
