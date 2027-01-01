@@ -107,3 +107,9 @@ Try saying:
 - Always open the app using `http://localhost:8000` (not by double-clicking `index.html`) so your browser allows microphone access.
 - Keep `.env`, `credentials.json`, and `token.json` private. They are already listed in `.gitignore`.
 - If `api_server.py` is not running, the webpage can still let you enter a Gemini API key manually to test voice chat.
+
+## Acknowledgment
+
+Originally - NovaVoiceAI Assistant
+I want to thank Google for hosting the Build with AI event where I explored this innovative anti gravity technology.
+Special thanks to my instructor, Akasah Tripathi, for introducing me to this technology and guiding my learning journey. 
